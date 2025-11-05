@@ -1,0 +1,824 @@
+================================================================================
+                         TENANT TYCOON - GAME DESIGN DOCUMENT
+================================================================================
+
+GAME OVERVIEW
+================================================================================
+
+Tenant Tycoon is a Balatro-inspired 3D skyscraper-building strategy game where 
+players compete against an increasingly intelligent AI to build the ultimate 
+tower empire. Build sprawling unlimited-width buildings, invade your opponent's 
+space, stack up to 5 items per room to create massive multiplier chains, and 
+master complex synergies to achieve victory conditions that scale to millions 
+of rooms and coins across multiple plots of land.
+
+Core Gameplay Loop:
+1. Collect rent from happy tenants
+2. Draw cards from Tenant or Action deck
+3. Play up to 3 actions (build rooms, place items, use cards)
+4. Chain multipliers and trigger combos for massive coin gains
+5. Race to achieve win conditions before the AI
+
+Victory Conditions (achieve one before the AI):
+- Plot 1: Build 50-room happy skyscraper OR trigger 7 Prestige Events OR 
+  accumulate 10,000 coins
+- Each subsequent plot doubles all requirements (Plot N: 50×2^(N-1) rooms, 
+  7×2^(N-1) events, 10,000×2^(N-1) coins)
+
+
+COMPONENTS
+================================================================================
+
+TENANT DECK (Infinite deck supporting millions of rooms)
+------------------------------------------------------------------------
+5 Tenant Types (270 cards total - 54 per type):
+- Cat Lovers 🐱 (Pink in 3D)
+- Hoarders 📦 (Brown in 3D)
+- Builders 🔨 (Orange in 3D)
+- Trust Funders 💰 (Gold in 3D)
+- Monsters 👾 (Green in 3D)
+
+Standard Room Cards (32 per tenant type):
+- 12x Single Room: 1x1 size, base 1 rent, 1x floor cost
+- 8x Right-Open Room: 1x1 size, open right side, base 1 rent, 1x floor cost
+- 8x Left-Open Room: 1x1 size, open left side, base 1 rent, 1x floor cost
+- 4x Hallway: 1x1 size, open both sides, base 1 rent, 1x floor cost
+
+Special Room Cards (22 per tenant type):
+1. Penthouse: 4x4 size, top floor only, +3 rent, 2x floor cost (2 cards)
+2. Studio: 1x1 size, +1 rent, 0.5x floor cost (4 cards)
+3. Loft: 2x2 size, +2 rent, 1.5x floor cost (3 cards)
+4. Duplex: 1x2 size (2 floors high), +2 rent, 2x floor cost (2 cards)
+5. Corner Suite: 2x2 size, edge placement only, +2 rent, 1.5x cost (3 cards)
+6. Sky Apartment: 2x2 size, top floor only, +3 rent, 2x floor cost (2 cards)
+7. Balcony Suite: 2x2 size, includes balcony, +2 rent, 1.5x cost (3 cards)
+8. Garden Flat: 2x2 size, ground floor only, +2 rent, +1 Happy Token (2 cards)
+9. Open Plan: 3x2 size, open two sides, +2 rent, 1.5x floor cost (2 cards)
+10. Mezzanine: 1x2 size, half-floor height, +1 rent, 1x floor cost (3 cards)
+
+ACTION DECK (246 total cards)
+------------------------------------------------------------------------
+The Action Deck contains 46 action cards and 200 item cards.
+
+Action Cards (46 cards):
+- 4x Happy/Sad Combo: Make opponent's tenant unhappy OR your tenant happy (0 coins)
+- 2x Eviction Notice: Remove opponent's non-matching tenant (0 coins)
+- 2x Room Swap: Swap equal-sized non-matching rooms with opponent (0 coins)
+- 2x Floor Happy/Sad: Make entire floor happy or unhappy (0 coins)
+- 1x Major Bug Infestation: Floor becomes unhappy, spreads upward each turn 
+  unless countered by Exterminator/items/matching tenants (0 coins)
+- 1x Major Water Leak: Floor becomes unhappy, spreads downward each turn unless 
+  countered by Handyman/items/matching tenants (0 coins)
+- 4x Balcony (2 left, 2 right): +1 rent, enables edge rooms (1 coin each)
+- 1x Handyman: Prevents water leaks on that floor (2 coins)
+- 1x Exterminator: Prevents bug infestations on that floor (2 coins)
+- 1x Whole Building Happy: All your tenants become happy (0 coins)
+- 7x One-Time Happy: Make one unhappy tenant happy
+  * 2 cards at 2 coins each
+  * 3 cards at 3 coins each
+  * 2 cards at 4 coins each
+- 4x Preventable Unhappy (2x Bugs, 2x Water Leak): Make tenant unhappy unless 
+  protected by Exterminator/Handyman or matching tenant (0 coins)
+- 4x Unpreventable Unhappy: Make tenant unhappy (only matching tenants immune) 
+  (0 coins)
+- 2x Claim Space: Build in opponent's space without paying double cost (2 coins)
+- 2x Merge Floor: Create an overlapping shared floor with opponent (3 coins)
+
+Item Cards (200 cards - stackable up to 5 per room, 20 per floor):
+Common Items (120 cards, 1-2 coins each):
+- Items 1-20: Lamp (+1 rent, x1.100 multiplier, 1 coin)
+- Items 21-40: Bookshelf (+5 coins, x1.123, 1 coin)
+- Items 41-60: Curtains (+1 rent, x1.156, 1 coin)
+- Items 61-80: Rug (+10 coins, x1.178, 1 coin)
+- Items 81-100: Wall Art (+5 coins, x1.199, 1 coin)
+- Items 101-120: Mini Fridge (+1 rent, x1.234, 2 coins)
+
+Rare Items (60 cards, 3-6 coins each):
+- Items 121-130: Air Purifier (+2 rent, x1.456, 3 coins)
+- Items 131-140: Security Camera (prevents evictions, x1.300, 4 coins)
+- Items 141-150: Pet Park (+3 rent for Cat Lovers, x1.678, 5 coins)
+- Items 151-160: Vintage Jukebox (+30 coins, +1 draw if 2+ matching, x1.345, 4c)
+- Items 161-170: Solar Panel (+2 rent, +1 Happy Token if top floor, x1.567, 5c)
+- Items 171-180: Gym Equipment (+50 coins, immune to unhappy, x1.400, 6 coins)
+- Items 181-190: Soundproofing (prevents noise unhappy, x1.378, 4 coins)
+- Items 191-200: Smart Thermostat (+2 rent, x1.489, 4 coins)
+
+Epic Items (20 cards, 6-12 coins each - increase Bank Stress):
+- Item 201: Sky Lounge (+5 rent, x3.500, 7 coins)
+- Item 202: Rooftop Garden (+5 rent, x3.234, 6 coins)
+- Item 203: Holographic Display (+100 coins, +1x multiplier, x2.789, 8 coins)
+- Item 204: Infinity Pool (+150 coins, +2 Happy Tokens, x2.567, 10 coins)
+- Item 205: Golden Statue (+200 coins, x2.345, 12 coins)
+- Item 206: Private Elevator (+3 rent, x2.678, 8 coins)
+- Item 207: Shared Loft (enables overlapping floors, +100 coins, x2.456, 9 coins)
+- Item 208: Smart Home Hub (+4 rent, controls all floor lights, x2.234, 7 coins)
+- Item 209: Washer (+1 rent, x1.567, 2 coins)
+- Item 210: Dryer (+1 rent, x1.567, 2 coins)
+- Items 211-220: Additional epic tier items with multipliers x1.500 to x3.500
+
+TENANT LEADER CARDS (10 total - 2 per tenant type)
+------------------------------------------------------------------------
+Granted when you have matching adjacent tenants. Max 2 leader cards in hand.
+Usable only in rooms with matching tenants. One use per turn, cannot use 
+consecutively.
+
+Cat Lovers Leaders:
+1. Feline Fountain: +2 rent when used with Pet Park (x1.500, 0 coins)
+2. Purrfect Bed: Grants +1 Happy Token (x1.100, 0 coins)
+
+Hoarders Leaders:
+3. Storage Vault: +1 card draw when used with Bookshelf (x1.100, 0 coins)
+4. Clutter Cache: +20 coins per item in the room (x1.234, 0 coins)
+
+Builders Leaders:
+5. Blueprint Boost: Halve item costs in the room this turn (x1.100, 0 coins)
+6. Scaffold Surge: +3 rent when used with Solar Panel (x1.567, 0 coins)
+
+Trust Funders Leaders:
+7. Luxury Lease: +2 rent per matching tenant (x1.789, 0 coins)
+8. Golden Fixture: +50 coins when used with Golden Statue (x1.100, 0 coins)
+
+Monsters Leaders:
+9. Creepy Collectible: +1 coin per matching set with Wall Art (x1.345, 0 coins)
+10. Shadow Shrine: +100 coins when used with Holographic Display (x1.100, 0c)
+
+RESOURCES
+------------------------------------------------------------------------
+- Coins: Unlimited tracking (starts at 10 per plot)
+- Happy Tokens: 10 at start of each plot
+- Cards in Hand: Maximum 5 cards (discard extras at end of turn)
+- Actions per Turn: 3 actions available each turn
+
+GAME BOARD
+------------------------------------------------------------------------
+- Shared 3D grid using Three.js rendering
+- Unlimited horizontal width
+- Up to 100 floors vertically (expandable for millions of rooms)
+- Player building starts at x=0
+- AI building starts at x=10
+- Buildings can overlap and share space via special mechanics
+
+
+SETUP & GAME START
+================================================================================
+
+Initial Setup:
+1. Start with 10 coins
+2. Start with 10 Happy Tokens
+3. Draw 3 Tenant cards to begin
+4. Bank Stress meter starts at 0
+5. Multiplier chain starts at 1x
+6. Plot starts at 1
+
+Mode Options:
+- Solo: 1 player vs AI (primary mode)
+- 2v2 Co-op: Two teams sharing buildings and resources (optional)
+
+
+CORE GAME MECHANICS
+================================================================================
+
+TURN STRUCTURE
+------------------------------------------------------------------------
+Each turn consists of four phases:
+
+Phase 1: Collect Rent
+- Process rooms left-to-right, bottom-to-top for visual consistency
+- Base rent: 1 coin per happy tenant
+- Trust Funder bonus: +1 coin for matching adjacent tenants
+- Item multipliers apply to base rent
+- Chain multiplier (1x to 7x max) builds throughout rent collection:
+  * +0.2x per item placed (up to +1x per room with 5 items)
+  * +0.5x per matching tenant or action card played
+  * +1x for combos, synergies, or rooms in opponent's space
+- Coins animate flying to UI counter (toggleable Three.js particle effect)
+- Unhappy tenants provide no rent
+- Matching tenants are immune to becoming unhappy
+
+Phase 2: Draw Cards
+- Draw 2 cards initially
+- Draw 3 cards after placing 10 rooms
+- Draw 4 cards after 30 rooms
+- Draw 5 cards after 50 rooms
+- Choose to draw from either Tenant Deck or Action Deck
+- Can split draws between decks (e.g., 2 from Tenant, 1 from Action)
+- Maximum 5 cards in hand - discard extras immediately
+
+Phase 3: Play Actions (Up to 3)
+Available actions:
+1. Build a Room: Place a tenant card room in your building
+2. Place an Item: Add an item card to an existing room (max 5 per room)
+3. Play Action Card: Use an action card effect
+4. Swap Rooms: After building completion, swap two rooms (costs doubled floor 
+   price)
+5. Use Tenant Leader: Activate a tenant leader ability (requires matching room)
+
+Phase 4: End Turn
+- Check for pattern bonuses
+- Check for combo bonuses
+- Check for synergies
+- Check for Prestige Events (triggered every 10 rooms after 30)
+- Check Bank Stress level
+- Check win conditions
+- Reset multiplier chain to 1x
+- Pass turn to AI
+
+
+BUILDING RULES
+================================================================================
+
+ROOM PLACEMENT
+------------------------------------------------------------------------
+Structure Requirements:
+- Rooms connect horizontally or vertically (no diagonal connections)
+- Building on shared 3D grid (unlimited width, up to 100 floors)
+- Ground floor (floor 1) maximum 10 rooms wide before requiring support columns
+- Every 5 rooms horizontally requires a support column (1 coin, provides no rent)
+
+Floor Costs:
+- Floor 1 (ground): FREE
+- Floor 2: 2 coins per room
+- Floor 3: 3 coins per room
+- Floor N: N coins per room
+- At floor 1000: 1000 coins per room (supports extreme scaling)
+
+Special Placement Rules:
+- Ground Floor Only rooms: Garden Flat must be placed on floor 1
+- Top Floor Only rooms: Penthouse, Sky Apartment must be on highest current floor
+- Edge Only rooms: Corner Suite must be on left or right edge of building
+- Balconies Required: Open-ended edge rooms need balcony item (+1 rent, 1 coin)
+- Open-Sided Rooms: Can connect to other rooms through their open sides
+
+Building Completion:
+- Complete building = achieving current plot's room goal
+- Plot 1: 50 rooms = complete
+- Plot 2: 100 rooms = complete
+- After completion: Room swapping unlocked (costs doubled floor price)
+
+OPPONENT'S SPACE MECHANICS
+------------------------------------------------------------------------
+You can place rooms in your opponent's grid area (x-coordinates overlapping 
+their building):
+
+Default Method:
+- Pay DOUBLE the floor cost (e.g., floor 10 = 20 coins per room instead of 10)
+- Earns +1 Bank Stress per 10 coins spent
+- Multiplier chain gains +1x bonus when collecting rent from these rooms
+
+Alternative Methods:
+- Use "Claim Space" action card (2 coins, builds without double cost)
+- Complete "Space Clash" Prestige Event (unlocks free opponent-space building)
+
+OVERLAPPING FLOORS & SHARED ROOMS
+------------------------------------------------------------------------
+Create shared rooms where both players can collect rent:
+
+How to Create:
+- Use "Merge Floor" action card (3 coins)
+- Use Shared Loft epic item (9 coins)
+- Complete Space Clash Prestige Event
+
+Shared Room Rules:
+- Both players collect rent if the room is happy
+- Either player can place items or effects in the room
+- Protected rooms (matching tenants or synergies) resist opponent effects
+- Room destroyed if either player removes it
+- Visualized with purple glow (Three.js emissive material effect)
+- Immune to evictions if protected by certain synergies (e.g., Shared Loft + 
+  Infinity Pool)
+
+
+TENANT MECHANICS
+================================================================================
+
+TENANT TYPES & MATCHING
+------------------------------------------------------------------------
+Five Tenant Types:
+- Cat Lovers 🐱: Synergize with pet-related items
+- Hoarders 📦: Benefit from storage and collection items
+- Builders 🔨: Reduce building costs and enhance construction items
+- Trust Funders 💰: Provide extra rent for matching types
+- Monsters 👾: Gain bonuses from multiple matching sets
+
+Matching Tenant Bonuses:
+- Adjacent matching tenants (horizontal or vertical) grant a Tenant Leader card
+- Matching tenants are IMMUNE to:
+  * Unhappy effects from action cards
+  * Room swaps
+  * Eviction notices
+- Maximum 2 Tenant Leader cards in hand at once
+- If you would receive a 3rd, must discard one
+
+HAPPY/UNHAPPY SYSTEM
+------------------------------------------------------------------------
+Happy Tenants:
+- Pay rent each turn
+- Contribute to win conditions
+- Visualized as bright windows and spinning tenant sprites (Three.js)
+- Can be maintained through items, synergies, and action cards
+
+Unhappy Tenants:
+- Provide NO rent until made happy
+- Do not contribute to building happiness requirements
+- Visualized as gray windows with storm cloud effects
+- Can be made unhappy by:
+  * Opponent's action cards
+  * Spreading effects (bugs, water leaks)
+  * Unpreventable unhappy cards
+- Can be made happy again by:
+  * Happy/Sad Combo cards
+  * One-Time Happy cards (costs 2-4 coins)
+  * Whole Building Happy card
+  * Tenant Leader abilities
+  * Certain item synergies
+
+Spreading Effects:
+- Major Bug Infestation: Spreads UPWARD one floor per turn
+- Major Water Leak: Spreads DOWNWARD one floor per turn
+- Can be prevented by:
+  * Exterminator upgrade (for bugs)
+  * Handyman upgrade (for leaks)
+  * Certain item synergies
+  * Matching tenant immunity
+
+Building Collapse (Loss Condition):
+- If you have 0 happy tenants for 3 consecutive turns, you lose
+- AI wins if it achieves any win condition first
+
+
+MULTIPLIER CHAIN SYSTEM
+================================================================================
+
+CHAIN MECHANICS
+------------------------------------------------------------------------
+Multiplier starts at 1x each turn and builds during rent collection:
+
+Multiplier Increases:
+- +0.2x per item placed (up to +1x per room with 5 items max)
+- +0.5x per matching adjacent tenant
+- +0.5x per action card played that turn
+- +1x for combo bonuses triggered
+- +1x for synergy activations
+- +1x for rooms in opponent's space
+
+Maximum Multiplier: 7x (hard cap)
+Reset Conditions:
+- At end of each turn
+- When a failed action occurs
+- When Market Crash triggers from Bank Stress
+
+Visual Feedback:
+- Pulsing badge in UI shows current multiplier
+- Glowing effect on rooms contributing to chain
+- Particle effects for multiplier increases
+
+BANK STRESS SYSTEM
+------------------------------------------------------------------------
+Bank Stress tracks aggressive spending and risky plays:
+
+Stress Gained:
+- +1 stress per 10 coins spent in opponent's space
+- +1 stress per Epic item purchased
+
+Market Crash Threshold:
+- Plot 1: 50 stress triggers Market Crash
+- Plot 2: 55 stress (50 + 5×1)
+- Plot 3: 60 stress (50 + 5×2)
+- Plot N: 50 + 5×(N-1) stress
+
+Market Crash Effects:
+1. Lose 20% of current coins
+2. Gain +1x multiplier for next turn
+3. Reset Bank Stress to 0
+
+Visual Feedback:
+- Meter displayed in UI showing stress/threshold
+- Changes color as it approaches threshold (green → yellow → red)
+
+
+PATTERN BONUSES
+================================================================================
+
+Checked automatically after each room or item placement.
+
+VERTICAL STACK
+------------------------------------------------------------------------
+- Requirement: 4 or more matching tenants stacked vertically
+- Reward: +4 coins per tenant in the stack
+- Visual: Dashed outline highlighting the vertical column
+
+HORIZONTAL LINE
+------------------------------------------------------------------------
+- Requirement: 5 or more matching tenants in a horizontal line across floor(s)
+- Reward: +25 coins
+- Visual: Dashed outline highlighting the horizontal line
+
+CHECKERBOARD
+------------------------------------------------------------------------
+- Requirement: 3x3 or larger alternating tenant types (checkerboard pattern)
+- Reward: +20 coins + 2 bonus card draws
+- Visual: Dashed outline showing checkerboard area
+
+SPIRAL
+------------------------------------------------------------------------
+- Requirement: 5 or more matching tenants arranged in spiral pattern
+- Reward: +40 coins + 1 Happy Token
+- Visual: Animated spiral outline
+
+CROSS-BORDER
+------------------------------------------------------------------------
+- Requirement: 4 or more matching tenants spanning both players' spaces
+- Reward: +60 coins
+- Visual: Purple outline showing cross-border connection
+
+
+COMBO BONUSES
+================================================================================
+
+Checked after each room or item placement.
+
+ROW COMBO
+------------------------------------------------------------------------
+- Requirement: 4+ matching tenants in a horizontal row
+- Reward: +10 coins
+- Visual: Colored border and popup notification
+
+SQUARE COMBO
+------------------------------------------------------------------------
+- Requirement: 2x2 or larger square of matching tenants
+- Reward: +20 coins + 1 Happy Token
+- Visual: Colored border outlining the square
+
+L-SHAPE COMBO
+------------------------------------------------------------------------
+- Requirement: 4+ matching tenants forming an L-shape
+- Reward: +15 coins
+- Visual: Colored border showing L-pattern
+
+WIDE ROW COMBO
+------------------------------------------------------------------------
+- Requirement: 6+ matching tenants in a horizontal row
+- Reward: +30 coins + 1 bonus card draw
+- Visual: Extra wide colored border
+
+OPPONENT CLUSTER COMBO
+------------------------------------------------------------------------
+- Requirement: 3+ matching tenants placed in opponent's space
+- Reward: +40 coins
+- Visual: Purple glow around opponent-space cluster
+
+
+SYNERGY SYSTEM
+================================================================================
+
+Maximum 2 synergies per room. Visualized with sparkling particle effects.
+
+APPLIANCE SYNERGY
+------------------------------------------------------------------------
+Items Required: Washer + Dryer + Mini Fridge
+Effects:
+- +6 rent to base room rent
+- x2.123 multiplier applied
+- All three items must be in same room
+
+ECO SYNERGY
+------------------------------------------------------------------------
+Items Required: Balcony + Solar Panel
+Effects:
+- +6 rent to base room rent
+- +1 Happy Token if room is on top floor
+- x1.789 multiplier applied
+
+PET PARADISE SYNERGY
+------------------------------------------------------------------------
+Items Required: Pet Park + Cat Lovers tenant type
+Effects:
+- +6 rent to base room rent
+- Room becomes immune to unhappy effects
+- x2.234 multiplier applied
+
+LUXURY SYNERGY
+------------------------------------------------------------------------
+Items Required: Sky Lounge + Holographic Display
+Effects:
+- +250 instant coins
+- +1x to current multiplier chain
+- x1.567 multiplier applied to room rent
+
+PROTECTED SPACE SYNERGY
+------------------------------------------------------------------------
+Items Required: Shared Loft + Infinity Pool
+Effects:
+- +150 instant coins
+- Overlapping room becomes immune to evictions
+- x2.456 multiplier applied
+- Only works in shared/overlapping rooms
+
+
+PRESTIGE EVENTS
+================================================================================
+
+Triggered every 10 rooms after reaching 30 rooms total (40, 50, 60, 70...).
+Visualized with cinematic effects using Three.js.
+
+SUPER BUG INFESTATION
+------------------------------------------------------------------------
+Description: Massive bug swarm threatens 5x5 area of your building
+Challenge: 5x5 area becomes unhappy unless countered
+Counters:
+- Exterminator upgrades on affected floors
+- Bug-resistant items
+- Matching tenant immunity
+Reward: +150 coins + 3 Happy Tokens
+Visual: Animated bug swarm particles
+
+TENANT PARTY
+------------------------------------------------------------------------
+Description: Throw a building-wide party for your tenants
+Cost: 40 coins to participate
+Effect: All your tenants become happy for one turn
+Reward: +300 coins + x3 multiplier next turn
+Visual: Confetti and party effects throughout building
+
+SKYLINE SHOWCASE
+------------------------------------------------------------------------
+Description: City showcases your architectural achievement
+Scoring: +15 coins per 3-room segment with matching tenants/items
+Reward: +2 permanent card draws per turn
+Visual: Spotlight effects highlighting showcase segments
+
+SPACE CLASH
+------------------------------------------------------------------------
+Description: Territory dispute with opponent
+Challenge: Place 3 rooms in opponent's space this turn
+Reward: +200 coins + unlock overlapping floor creation
+Visual: Purple border effects showing territory conflict
+
+
+PROGRESSION & AI DIFFICULTY
+================================================================================
+
+PLOT SYSTEM
+------------------------------------------------------------------------
+Plot 1 Win Conditions (achieve one):
+- Build 50-room happy skyscraper (+2000 bonus coins)
+- Trigger 7 Prestige Events (+1000 bonus coins)
+- Accumulate 10,000 coins (+500 bonus coins)
+
+Plot N Win Conditions:
+- Rooms Required: 50 × 2^(N-1)
+- Prestige Events: 7 × 2^(N-1)
+- Coins Required: 10,000 × 2^(N-1)
+
+Examples:
+- Plot 2: 100 rooms, 14 events, or 20,000 coins
+- Plot 3: 200 rooms, 28 events, or 40,000 coins
+- Plot 5: 400 rooms, 56 events, or 80,000 coins
+- Plot 10: 25,600 rooms, 3,584 events, or 5,120,000 coins
+
+New Plot Reset:
+- Clear game board
+- Reset coins to 10
+- Reset Happy Tokens to 10
+- Draw 3 new Tenant cards
+- Face new AI with increased difficulty
+- Player retains knowledge (learned synergies, strategies)
+
+AI DIFFICULTY SCALING
+------------------------------------------------------------------------
+Plot 1 AI Behavior:
+- Builds 1-2 rooms per turn
+- Places 1-3 items per turn
+- Plays 1-2 action cards per turn
+- 10% chance to target player's rooms
+- +0.1x multiplier boost to actions
+
+Plot N AI Behavior:
+- Builds (1-2 + 0.1×N) rooms per turn
+- Places (1-3 + 0.1×N) items per turn
+- Plays (1-2 + 0.1×N) action cards per turn
+- (10 + 5×N)% chance to target player
+- +0.1×N multiplier boost
+
+Example - Plot 5 AI:
+- Builds 1.5-2.5 rooms per turn
+- Places 1.5-3.5 items per turn
+- Plays 1.5-2.5 action cards per turn
+- 30% chance to target player
+- +0.5x multiplier boost
+
+AI Strategy Priorities:
+1. Build matching tenant clusters for immunity
+2. Place high-multiplier items in key rooms
+3. Build in opponent's space when ahead
+4. Create shared rooms for double rent opportunities
+5. Use unhappy effects and evictions when player is ahead
+6. Trigger combos and synergies intentionally
+7. Manage Bank Stress to avoid crashes at critical moments
+
+ECONOMY SCALING
+------------------------------------------------------------------------
+Room Costs: Floor N = N coins per room
+- Supports extreme scaling to floor 1000+ for millions of rooms
+- Example: Floor 1000 room costs 1000 coins
+
+Item Multiplier Stacking:
+- 200 items with multipliers ranging from x1.100 to x3.500
+- Supports high coin goals through optimization
+- Example: 5 Sky Lounges in Penthouse = 5 × 5 × 3.5 × 7x = 612.5 coins per turn
+
+Bank Stress Scaling:
+- Threshold increases by 5 per plot
+- Plot 1: 50 stress
+- Plot 2: 55 stress
+- Plot 3: 60 stress
+- Balances larger economies while maintaining risk
+
+
+VISUAL & ANIMATION SYSTEMS
+================================================================================
+
+3D RENDERING (Three.js)
+------------------------------------------------------------------------
+Room Visualization:
+- Each tenant type has unique color scheme
+  * Cat Lovers: Pink/purple tones
+  * Hoarders: Brown/beige tones
+  * Builders: Orange/construction colors
+  * Trust Funders: Gold/luxurious tones
+  * Monsters: Green/eerie colors
+- Room shapes match card layouts (1x1, 2x2, 4x4, etc.)
+- Walls shown with 90% opacity, slightly darker back walls for depth
+- Open-sided rooms show no wall on open edges, dashed lines indicate connections
+- Special rooms use unique geometries (e.g., Penthouse with glass roof)
+
+Status Indicators:
+- Happy tenants: Bright windows, spinning tenant sprite, warm glow
+- Unhappy tenants: Gray windows, storm clouds, dim appearance
+- Matching tenants: Pulsing border, immunity indicator
+- Shared rooms: Purple emissive glow
+
+ANIMATION EFFECTS (Toggleable)
+------------------------------------------------------------------------
+Coin Animations:
+- Coins fly from rooms to UI counter during rent collection
+- Particle trail follows coin path
+- Counter increments with satisfying number change animation
+
+Combo Flashes:
+- Colored border pulses when combo detected
+- Text popup shows combo name and reward
+- Sparkle particles burst from combo area
+
+Item Sparkles:
+- Common items: Yellow sparkle particles
+- Rare items: Blue sparkle particles
+- Epic items: Gold/purple sparkle particles
+- Synergy items: Rainbow sparkle cascade
+
+Effect Animations:
+- Water leaks: Blue dripping particles flowing downward
+- Bug infestations: Green swarm particles moving upward
+- Balconies: Gentle swaying plants animation
+- Solar panels: Shimmering light reflection
+- Prestige events: Cinematic camera sweeps and dramatic lighting
+
+UI FEEDBACK SYSTEMS
+------------------------------------------------------------------------
+Turn Phase Indicators:
+- Current phase highlighted with yellow background
+- Next action shown with arrow indicator
+- Tutorial bar provides context-sensitive help
+
+Interactive Highlights:
+- Buildable positions: Green grid overlay
+- Affordable positions: Gold border when hovering
+- Matching connections: Glowing blue lines
+- Cost indicators: Floating coin amount on hover
+
+Deck Selection:
+- Glowing border during draw phase
+- Card count displayed on each deck
+- Deck types clearly labeled (Tenant/Action)
+
+
+ADVANCED STRATEGIES & META
+================================================================================
+
+RENT ORDER OPTIMIZATION
+------------------------------------------------------------------------
+Process order (left-to-right, bottom-to-top) allows strategic placement:
+- Place high-multiplier items in early-processed rooms
+- Create combo chains that trigger before later rooms
+- Position matching tenants to maximize leader card benefits
+- Stack synergies to amplify multiplier before expensive rooms
+
+SPACE CONTROL TACTICS
+------------------------------------------------------------------------
+Offensive Building:
+- Invade opponent space to disrupt their combos
+- Force opponent to spend coins defending territory
+- Create shared rooms to steal their rent opportunities
+- Use Bank Stress strategically to time Market Crashes
+
+Defensive Building:
+- Build compact matching clusters for immunity
+- Use Corner Suites and edge placements to control borders
+- Place Security Cameras in key rooms to prevent evictions
+- Stack Gym Equipment items for unhappy immunity
+
+ECONOMY MANAGEMENT
+------------------------------------------------------------------------
+Early Game (Plots 1-3):
+- Focus on room quantity over quality
+- Balance item purchases with room expansion
+- Save coins for critical Prestige Events
+- Manage Bank Stress conservatively
+
+Mid Game (Plots 4-7):
+- Optimize synergy combinations
+- Build vertical stacks for pattern bonuses
+- Invest in epic items for multiplier scaling
+- Compete for Prestige Event rewards
+
+Late Game (Plots 8+):
+- Min-max multiplier chains for maximum efficiency
+- Build in opponent's space aggressively
+- Time Market Crashes to opponent's disadvantage
+- Scale to millions of rooms with optimized layouts
+
+SYNERGY MASTERY
+------------------------------------------------------------------------
+Key Synergy Combos:
+1. Appliance Stack: Washer + Dryer + Mini Fridge in high-traffic rooms
+2. Eco Top Floor: Balcony + Solar Panel on highest floors for tokens
+3. Pet Paradise Defense: Pet Park + Cat Lovers for immune happy rooms
+4. Luxury Money Maker: Sky Lounge + Holographic Display for coin bursts
+5. Protected Invasion: Shared Loft + Infinity Pool in opponent's space
+
+ITEM OPTIMIZATION
+------------------------------------------------------------------------
+Room Capacity Strategy:
+- 5 items per room maximum = +1x multiplier from items alone
+- 20 items per floor possible = massive multiplier potential
+- Stack common items for consistent small boosts
+- Save epic items for synergy activation rooms
+- Use rare items to fill gaps and prevent evictions
+
+
+LOSS CONDITIONS
+================================================================================
+
+You lose if any of these occur:
+1. AI achieves any win condition before you
+2. Your building collapses (0 happy tenants for 3 consecutive turns)
+3. You cannot make any legal moves for 3 consecutive turns
+
+
+DESIGN NOTES
+================================================================================
+
+BALATRO INSPIRATION
+------------------------------------------------------------------------
+- Multiplier chain system similar to poker hand multipliers
+- Combo bonuses like poker hand scoring
+- Visual feedback and satisfying number growth
+- Strategic deck management and card synergies
+- Scaling difficulty through plot progression
+- Risk/reward balance with Bank Stress system
+
+ACCESSIBILITY
+------------------------------------------------------------------------
+- Toggleable animations for performance
+- Color-blind friendly tenant type icons
+- Clear visual indicators for all game states
+- Tutorial system with context-sensitive help
+- Undo function for accidental placements (within same turn)
+
+SCALABILITY
+------------------------------------------------------------------------
+- Supports millions of rooms theoretically
+- Efficient Three.js rendering with LOD system
+- Procedural animation generation
+- Compressed card data structures
+- Optimized collision detection for placement
+
+FUTURE EXPANSION POSSIBILITIES
+------------------------------------------------------------------------
+- Additional tenant types (6th, 7th types)
+- New room shapes (T-shapes, plus-signs)
+- More item tiers (Legendary, Mythic)
+- Special plot types (desert, underwater, space)
+- Multiplayer modes (1v1, 2v2, tournament)
+- Custom building challenges
+- Achievement and progression systems
+- Cosmetic customization options
+
+
+================================================================================
+                              END OF DOCUMENT
+================================================================================
+
+Last Updated: November 2025
+Version: 71.0 (Comprehensive Design Document)
+Game Status: Fully Designed and Implemented

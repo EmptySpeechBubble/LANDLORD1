@@ -1,0 +1,768 @@
+================================================================================
+           TENANT TYCOON - DESIGN ANALYSIS & RECOMMENDATIONS
+================================================================================
+
+This document identifies logic issues, balance concerns, ambiguities, and 
+provides recommendations for improving the game design.
+
+
+CRITICAL LOGIC ISSUES
+================================================================================
+
+ISSUE #1: HAND SIZE VS DRAW/ACTION SCALING MISMATCH
+------------------------------------------------------------------------
+Problem:
+- Maximum 5 cards in hand (fixed)
+- Draw rate scales: 2→3→4→5 cards per turn
+- Actions per turn: 3 (fixed)
+- At 50+ rooms: Draw 5, play 3, forced to discard 2+ every turn
+
+Why This Is Bad:
+- Late game feels wasteful and unsatisfying
+- Players constantly discarding valuable cards
+- Doesn't reward progression
+- AI has same problem, making it less threatening
+
+RECOMMENDATION A: Scale Actions With Draws
+- 3 actions base (drawing 2 cards)
+- 4 actions at 10 rooms (drawing 3 cards)
+- 5 actions at 30 rooms (drawing 4 cards)
+- 6 actions at 50 rooms (drawing 5 cards)
+
+RECOMMENDATION B: Scale Hand Size With Draws (Keep 3 Actions)
+- 5 cards base (drawing 2 cards)
+- 6 cards at 10 rooms (drawing 3 cards)
+- 7 cards at 30 rooms (drawing 4 cards)
+- 8 cards at 50 rooms (drawing 5 cards)
+
+RECOMMENDATION C: Hybrid Approach (Best Balance)
+- 5 cards base, 3 actions (drawing 2)
+- 6 cards, 4 actions at 10 rooms (drawing 3)
+- 7 cards, 4 actions at 30 rooms (drawing 4)
+- 8 cards, 5 actions at 50 rooms (drawing 5)
+
+
+ISSUE #2: ROOM SWAP COST AMBIGUITY
+------------------------------------------------------------------------
+Problem:
+"Swap rooms for more expensive floor's cost, doubled"
+- Example: "10th-floor swap = 20 coins"
+- But swapping floor 10 room with floor 5 room: which cost applies?
+- Is it max(10,5)×2 = 20, or min(10,5)×2 = 10, or average?
+
+Why This Matters:
+- Players will exploit unclear rules
+- Could allow cheap swaps by strategically choosing lower floor
+
+RECOMMENDATION:
+"Swap cost = higher floor's cost × 2"
+- Swapping floor 10 with floor 5 = 10×2 = 20 coins
+- Swapping floor 20 with floor 15 = 20×2 = 40 coins
+- Always use the more expensive floor's cost to prevent exploits
+
+
+ISSUE #3: SUPPORT COLUMN LOGIC UNCLEAR
+------------------------------------------------------------------------
+Problem:
+- "Every 5 rooms horizontally per floor requires support column"
+- "Ground floor max 10 rooms wide"
+- At 5 rooms, need column. At 10 rooms, need 2 columns?
+- Do columns count toward the 10-room limit?
+- Do columns cost floor costs, or just 1 coin flat?
+
+RECOMMENDATION:
+Clarify Support Column Rules:
+- Ground floor: First 5 rooms = no columns needed
+- Rooms 6-10: Requires 1 support column (placed anywhere on floor)
+- Rooms 11-15: Requires 2nd support column
+- Each column costs 1 coin (flat rate, no floor multiplier)
+- Columns do NOT count toward room limits
+- Columns do NOT provide rent
+- Higher floors: Same rules apply (every 5 rooms = 1 column)
+
+
+ISSUE #4: MATCHING TENANT TRIGGER AMBIGUOUS
+------------------------------------------------------------------------
+Problem:
+"Adjacent matching tenants grant a tenant leader card"
+- How many matching? 2? 3? 4+?
+- Can one cluster grant multiple leader cards?
+- What if you have 6 matching in a row - is that 1 leader or 3?
+
+Why This Matters:
+- Core progression mechanic
+- Exploitable if one big cluster = many leaders
+
+RECOMMENDATION:
+Matching Tenant Leader Card Rules:
+- First time creating 2+ adjacent matching: Earn 1 leader card for that type
+- Each distinct cluster of 2+ matching: Earn 1 leader card
+- Maximum 2 leader cards in hand total (any types)
+- If you would earn 3rd: Must immediately discard one
+- Breaking apart a cluster doesn't lose the leader card
+- Each tenant type can only grant 1 leader card at a time to you
+
+
+ISSUE #5: MULTIPLIER CHAIN RESET CONDITIONS VAGUE
+------------------------------------------------------------------------
+Problem:
+"Reset at end of turn" and "When failed action occurs"
+- What defines a "failed action"?
+- Cannot afford = fail?
+- Target immune room = fail?
+- Invalid placement = fail?
+
+Why This Matters:
+- Major gameplay mechanic
+- Players need to know when chain breaks
+- Could be exploited to maintain chains through "failed" attempts
+
+RECOMMENDATION:
+Multiplier Chain Reset Rules:
+Chain resets ONLY:
+1. At end of your turn (automatic)
+2. When you successfully end your turn early
+3. Market Crash triggers
+
+Chain does NOT reset:
+- Attempting unaffordable action (just can't do it)
+- Targeting immune room (wasted action, chain continues)
+- Invalid placement attempt (try again)
+- Discarding cards
+- Passing on optional effects
+
+
+ISSUE #6: OVERLAPPING FLOOR ECONOMICS SEVERELY UNCLEAR
+------------------------------------------------------------------------
+Problem:
+Shared rooms where "both collect rent if happy"
+- Who pays the building cost?
+- If Player A merges floor 10: does Player B also pay floor 10 cost?
+- Item limit: 5 per room total, or 5 per player (10 total)?
+- Can both players add items simultaneously?
+
+Why This Is Critical:
+- Major mechanic with no clear rules
+- Economic implications huge
+- Could be massively exploited
+
+RECOMMENDATION:
+Shared/Overlapping Room Rules:
+1. CREATION COST:
+   - Player creating overlap pays Merge Floor cost (3 coins)
+   - No additional floor costs for overlap creation
+   
+2. BUILDING IN OVERLAP:
+   - Both players can build rooms in overlapped area
+   - Each player pays their own floor costs normally
+   - Rooms can stack/share space (shown with purple glow)
+
+3. ITEM LIMITS IN SHARED ROOMS:
+   - 5 items TOTAL per shared room (not per player)
+   - Either player can place items (first come, first served)
+   - Both players benefit from ALL items in shared room
+
+4. RENT COLLECTION:
+   - If shared room is happy: BOTH players collect base rent + items
+   - If shared room is unhappy: NEITHER collects
+   - Making happy/unhappy affects both players
+
+5. REMOVAL/DESTRUCTION:
+   - Either player can remove the room
+   - Removes for both players
+   - Items are discarded (not returned)
+
+
+ISSUE #7: MULTI-SPACE ROOM ITEM LOGIC
+------------------------------------------------------------------------
+Problem:
+"5 items per room, 20 per floor"
+- Penthouse is 4×4 (occupies 16 grid spaces)
+- Is a Penthouse "1 room" (5 items total)?
+- Or does each 1×1 section count separately (80 items possible)?
+
+Why This Matters:
+- Huge balance implications
+- Exploit potential with large rooms
+
+RECOMMENDATION:
+Multi-Space Room Item Rules:
+- Each ROOM CARD = 1 room, regardless of size
+- Penthouse (4×4) = 1 room = 5 items maximum
+- Studio (1×1) = 1 room = 5 items maximum
+- Duplex (1×2) = 1 room = 5 items maximum
+- Floor item limit = 20 items across ALL rooms on that floor
+- Example: 4 rooms on floor = 5+5+5+5 = 20 items ✓
+- Example: 5 rooms on floor = can't max all (must distribute 20 items)
+
+
+ISSUE #8: PRESTIGE EVENT TRIGGER TIMING
+------------------------------------------------------------------------
+Problem:
+"Every 10 rooms after 30 (40, 50...)"
+- Code shows: totalRooms = playerRoomCount + aiRoomCount
+- Both players contributing to same trigger
+- Could trigger event at bad time for player
+
+Why This Is Bad:
+- Player loses control over event timing
+- AI could manipulate triggers
+- Events should reward player's progress, not be random
+
+RECOMMENDATION:
+Per-Player Prestige Event Tracking:
+- Each player tracks their own room count
+- Player triggers Prestige Event at: 40, 50, 60, 70... player rooms
+- AI triggers separate Prestige Event at: 40, 50, 60... AI rooms
+- Events are separate (Player's bug swarm doesn't affect AI)
+- Rewards are per-player
+- More strategic: build to specific thresholds for rewards
+
+
+ISSUE #9: BANK STRESS INSTANT CRASH POTENTIAL
+------------------------------------------------------------------------
+Problem:
+"+1 stress per 10 coins spent in opponent's space"
+- Floor 100 in opponent space = 200 coins = +20 stress instantly
+- Threshold at 50-60 stress = could crash in single action
+- Epic items also add stress
+- No cap on stress per action
+
+Why This Is Bad:
+- Single expensive action could trigger crash
+- Punishes late-game expansion
+- Makes opponent-space building too risky
+
+RECOMMENDATION:
+Bank Stress Cap Per Action:
+- Maximum +5 stress per single action
+- Building floor 100 room (200 coins) = +5 stress (capped)
+- Multiple rooms in same turn: each adds stress normally
+- Example: Build 3 rooms in opponent space (10 coins each):
+  * Room 1: +1 stress (10 coins)
+  * Room 2: +1 stress (10 coins)
+  * Room 3: +1 stress (10 coins)
+  * Total: +3 stress (fair)
+- Example: Build 1 room floor 100 (200 coins):
+  * Would be +20 stress
+  * Capped at +5 stress
+  * Still significant but not instant crash
+
+
+ISSUE #10: AI ACTION SCALING CREATES IMPOSSIBLE HAND MANAGEMENT
+------------------------------------------------------------------------
+Problem:
+- AI plays "(1-2 + 0.1×N) rooms" per turn
+- Plot 10 AI: 2-3 rooms, 2-4 items, 2-3 actions = up to 10 total actions
+- Still limited to 5 cards in hand
+- Constantly discarding
+
+Why This Is Bad:
+- AI can't function properly with limited hand
+- Either AI cheats (unlimited hand) or is handicapped
+
+RECOMMENDATION:
+AI Hand Size Scales With Plot:
+- Plot 1-3: 5 card hand
+- Plot 4-6: 7 card hand
+- Plot 7-9: 9 card hand
+- Plot 10+: 12 card hand
+- Allows AI to properly utilize scaled actions
+- Player keeps fixed hand size (their challenge is optimization)
+
+
+ISSUE #11: SPREADING EFFECT AMBIGUITY
+------------------------------------------------------------------------
+Problem:
+"Bugs spread up, leaks spread down, one room per turn on next floor"
+- If floor has 10 rooms, which one becomes unhappy?
+- Random? Adjacent? All?
+
+RECOMMENDATION:
+Spreading Effect Rules:
+- Bug Infestation: Spreads to directly ABOVE rooms only
+  * Floor 5 position (3,5) has bugs
+  * Next turn: Floor 6 position (3,6) gets bugs
+  * Only vertically aligned rooms affected
+  
+- Water Leak: Spreads to directly BELOW rooms only
+  * Floor 10 position (7,10) has leak
+  * Next turn: Floor 9 position (7,9) gets leak
+  * Only vertically aligned rooms affected
+
+- Multiple Source Rule:
+  * If 3 rooms on a floor have bugs
+  * Next turn: 3 rooms on floor above get bugs
+  * Spreads from each infected room independently
+
+
+ISSUE #12: PATTERN/COMBO DOUBLE-COUNTING
+------------------------------------------------------------------------
+Problem:
+Could one formation trigger multiple bonuses?
+- 5 horizontal matching = Horizontal Line (+25) + Row Combo (+10)?
+- Or just highest bonus?
+
+Why This Matters:
+- Massive economy implications
+- Stacking vs. exclusive rewards
+
+RECOMMENDATION:
+Pattern/Combo Exclusivity Rules:
+PATTERNS (checked first, mutually exclusive within category):
+- Vertical Stack: 4+ matching vertical
+- Horizontal Line: 5+ matching horizontal
+- Checkerboard: 3×3+ alternating
+- Spiral: 5+ matching spiral
+- Cross-Border: 4+ matching across borders
+** Only ONE pattern bonus per formation **
+** Use highest value if multiple qualify **
+
+COMBOS (checked after patterns, can stack):
+- Row: 4+ horizontal
+- Square: 2×2+ matching
+- L-Shape: 4+ L-formation
+- Wide Row: 6+ horizontal
+- Opponent Cluster: 3+ in opponent space
+** Multiple combos CAN trigger from same formation **
+** BUT same combo can't trigger twice from one formation **
+
+Example: 6 horizontal matching tenants
+- Triggers: Horizontal Line Pattern (+25)
+- Triggers: Wide Row Combo (+30)
+- Does NOT also trigger regular Row Combo
+- Total: +55 coins
+
+
+ISSUE #13: SYNERGY LIMIT DETAILS MISSING
+------------------------------------------------------------------------
+Problem:
+"Max 2 synergies per room"
+- Can same synergy trigger multiple times?
+- Can overlapping items create multiple synergies?
+- Priority system?
+
+RECOMMENDATION:
+Synergy Limit Rules:
+1. Each room can have maximum 2 ACTIVE synergies
+2. Each item can only contribute to 1 synergy
+3. If items could create 3+ synergies, player chooses which 2
+4. Cannot have duplicate synergies in same room
+
+Example Room: Balcony + Solar Panel + Pet Park + Washer + Dryer
+Possible synergies:
+- Eco Synergy (Balcony + Solar Panel)
+- Appliance needs Mini Fridge (can't complete)
+Player gets: 1 synergy (Eco)
+
+Example Room: Washer + Dryer + Mini Fridge + Balcony + Solar Panel
+Possible synergies:
+- Appliance (Washer + Dryer + Mini Fridge)
+- Eco (Balcony + Solar Panel)
+Player gets: 2 synergies (both active)
+
+
+ISSUE #14: MARKET CRASH TIMING EXPLOIT
+------------------------------------------------------------------------
+Problem:
+"Lose 20% coins" when threshold hit
+- When exactly? On spending action? End of turn?
+- Could player spend down before crash?
+
+RECOMMENDATION:
+Market Crash Trigger Rules:
+- Triggers IMMEDIATELY when stress threshold exceeded
+- Interrupts current action
+- Example sequence:
+  1. Player has 1000 coins, 48 stress (threshold 50)
+  2. Player buys Epic item (+2 stress)
+  3. IMMEDIATELY: Stress hits 50
+  4. Market Crash: -20% coins (now 800)
+  5. Stress resets to 0
+  6. +1x multiplier next turn
+  7. Action completes (item placed)
+- Cannot avoid by spending first
+- Creates risk/reward decision
+
+
+ISSUE #15: BUILDING COLLAPSE TIMING UNCLEAR
+------------------------------------------------------------------------
+Problem:
+"0 happy tenants for 3 consecutive turns"
+- Checked at start of turn? End?
+- Before or after rent collection?
+- Before or after draw phase?
+
+RECOMMENDATION:
+Building Collapse Check Timing:
+- Checked at START of turn, before any actions
+- If 0 happy tenants: Collapse counter +1
+- If 1+ happy tenants: Collapse counter resets to 0
+- If collapse counter reaches 3: LOSE immediately
+- Player cannot act to prevent on 3rd turn
+- Must maintain at least 1 happy tenant continuously
+
+
+ISSUE #16: WIN CONDITION AMBIGUITY
+------------------------------------------------------------------------
+Problem:
+"50-room happy skyscraper"
+- Does this mean 50 happy at once?
+- Or 50 total rooms built (some can be unhappy)?
+- Huge difference in difficulty
+
+RECOMMENDATION:
+Clarify Win Conditions (Plot 1 example):
+
+CONDITION A: Room Completion
+- Build 50 total rooms (happy or unhappy doesn't matter)
+- Bonus: +2000 coins when achieved
+
+CONDITION B: Prestige Events
+- Trigger and complete 7 Prestige Events
+- Bonus: +1000 coins when achieved
+
+CONDITION C: Economic Victory
+- Accumulate 10,000 coins total
+- Bonus: +500 coins when achieved
+
+CONDITION D: Perfect Building (Alternative)
+- Maintain 30+ happy tenants simultaneously for 2 consecutive turns
+- Bonus: +3000 coins when achieved
+- This is harder, so higher reward
+
+
+ISSUE #17: CLAIM SPACE CARD DURATION
+------------------------------------------------------------------------
+Problem:
+"Build in opponent's space without double cost"
+- For how many rooms?
+- Entire turn? One room?
+
+RECOMMENDATION:
+Claim Space Card Rules:
+- Effect lasts for THE REST OF YOUR CURRENT TURN
+- All rooms built in opponent space this turn = no double cost
+- Does NOT prevent Bank Stress from these builds
+- Single use card (discarded after turn)
+- Strategic timing important
+
+
+ISSUE #18: MERGE FLOOR CARD SCOPE
+------------------------------------------------------------------------
+Problem:
+"Create overlapping floor"
+- Entire floor level overlaps?
+- Or just allows one room placement?
+
+RECOMMENDATION:
+Merge Floor Card Rules:
+- Creates an overlapping floor LEVEL
+- The entire floor level becomes "shared space"
+- Both players can build on this floor level
+- Each room built still costs normal floor cost
+- Floor number applies to both players' rooms there
+- Multiple Merge Floor cards can create multiple overlapped floors
+- Example: Play Merge Floor on floor 5
+  * Floor 5 becomes shared between players
+  * Both can build rooms there
+  * Each pays 5 coins per room
+
+
+ISSUE #19: TOP FLOOR DEFINITION
+------------------------------------------------------------------------
+Problem:
+"Top floor only" rooms - whose top floor?
+- Your highest or global highest?
+
+RECOMMENDATION:
+Top Floor Rule Clarification:
+- "Top Floor" = YOUR highest floor
+- Penthouse, Sky Apartment: Must be placed on your current highest floor
+- Can build another floor above it (it moves down, new floor becomes top)
+- Solar Panel bonus: Triggers if room is on YOUR top floor at rent collection
+- Players have independent "top floors"
+
+
+ISSUE #20: EPIC ITEM BANK STRESS INCONSISTENCY
+------------------------------------------------------------------------
+Problem:
+Document says:
+- "+1 stress per 10 coins spent in opponent's space"
+- "+1 stress per Epic item"
+But should it be "+1 stress when buying Epic item" or scaling with cost?
+
+RECOMMENDATION:
+Bank Stress Clarification:
+Opponent Space Building:
+- +1 stress per 10 coins spent (rounded down)
+- Capped at +5 stress per action
+- Example: 150 coin build = +5 stress (capped)
+
+Epic Item Purchase:
+- Flat +1 stress per Epic item purchased
+- Does NOT scale with item cost
+- Buying 7-coin Epic = +1 stress
+- Buying 12-coin Epic = +1 stress
+- Buying both in one turn = +2 stress
+
+
+BALANCE SUGGESTIONS
+================================================================================
+
+SUGGESTION #1: PROGRESSIVE BUILDING COSTS
+------------------------------------------------------------------------
+Current: Floor N = N coins per room
+Issue: Floor 1000 = 1000 coins is absurdly high
+
+Recommendation:
+Logarithmic Floor Cost Scaling:
+- Floors 1-10: N coins per room (1, 2, 3... 10)
+- Floors 11-50: 10 + (N-10)/2 coins (11→10.5, 20→15, 50→30)
+- Floors 51-100: 30 + (N-50)/5 coins (60→32, 100→40)
+- Floors 101+: 40 + (N-100)/10 coins (150→45, 200→50)
+
+This allows extreme building without impossible costs
+Floor 1000 would cost ~130 coins instead of 1000
+
+
+SUGGESTION #2: TENANT LEADER COOLDOWN
+------------------------------------------------------------------------
+Current: "Cannot use consecutively"
+Issue: Not clear if this means same leader or any leader
+
+Recommendation:
+Tenant Leader Cooldown Rules:
+- After using a Tenant Leader ability: That specific leader has cooldown
+- Can use different Tenant Leader next turn
+- Same leader can be used again turn after next
+- Example:
+  * Turn 1: Use Cat Lover Leader A
+  * Turn 2: Can use Cat Lover Leader B or any other leader
+  * Turn 3: Can use Cat Lover Leader A again
+
+
+SUGGESTION #3: PRESTIGE EVENT CHOICE
+------------------------------------------------------------------------
+Current: Random event from pool
+Issue: No player agency, could get bad event for situation
+
+Recommendation:
+Choose From Two Options:
+- When Prestige Event triggers: Show 2 random events
+- Player chooses which one to attempt
+- More strategic decision making
+- Increases replayability
+
+
+SUGGESTION #4: ITEM RARITY DISTRIBUTION REBALANCE
+------------------------------------------------------------------------
+Current: 120 Common, 60 Rare, 20 Epic
+Issue: Too many commons late game, not enough epics
+
+Recommendation (Plot-Scaled Deck):
+Plot 1-3: 120 Common, 60 Rare, 20 Epic (as is)
+Plot 4-6: 90 Common, 80 Rare, 30 Epic
+Plot 7-9: 60 Common, 100 Rare, 40 Epic
+Plot 10+: 40 Common, 110 Rare, 50 Epic
+
+Scales epic availability with game progression
+
+
+SUGGESTION #5: DEFENSIVE MECHANICS
+------------------------------------------------------------------------
+Current: Limited defense against opponent aggression
+
+Recommendation:
+Add Defensive Action Cards (4 total):
+1. Insurance Policy (2 cards): Next unhappy effect on your tenant is negated 
+   (1 coin, lasts until triggered)
+2. Security Detail (2 cards): One floor becomes immune to evictions and swaps 
+   for 2 turns (3 coins)
+
+This gives players counterplay options
+
+
+SUGGESTION #6: COMBO STREAK SYSTEM
+------------------------------------------------------------------------
+New Mechanic Suggestion:
+Combo Streak Tracker:
+- Each time you trigger a combo/pattern: Streak +1
+- Streak bonus: +5 coins per streak level
+- Streak resets at end of turn or if no combo triggered
+- Max streak: 10
+- Example:
+  * Turn 1: Trigger Row (+10) + Streak 1 (+5) = 15
+  * Same turn: Trigger Square (+20) + Streak 2 (+10) = 30
+  * Total that turn: 45 coins from combos
+- Rewards combo-focused strategies
+
+
+SUGGESTION #7: RENT COLLECTION ORDER STRATEGY
+------------------------------------------------------------------------
+Current: Fixed left-to-right, bottom-to-top
+Enhancement: Add "Rent Order" Cards
+
+Recommendation:
+Add to Action Deck (2 cards):
+- Reverse Rent Order: Collect rent right-to-left, top-to-bottom this turn 
+  (0 coins)
+- Priority Rent: Choose one floor to collect rent from first, then normal 
+  order (1 coin)
+
+Adds strategic depth to rent collection optimization
+
+
+SUGGESTION #8: PLOT TRANSITION BONUS
+------------------------------------------------------------------------
+Current: Reset to 10 coins, lose everything
+Issue: Feels bad to restart from scratch
+
+Recommendation:
+Plot Transition Carry-Over:
+- Keep 10% of coins (minimum 10, maximum 1000)
+- Keep 1 random Tenant Leader card
+- Keep knowledge of top 3 synergies discovered
+- Gives sense of progression between plots
+
+
+MISSING SYSTEMS & CLARIFICATIONS NEEDED
+================================================================================
+
+MISSING #1: TIE-BREAKER RULES
+------------------------------------------------------------------------
+What if both players achieve win condition same turn?
+- Needs priority system
+- Suggestion: Player who achieved condition first in turn order wins
+- Or: Highest coin total breaks tie
+
+
+MISSING #2: UNDO MECHANIC DETAILS
+------------------------------------------------------------------------
+Design doc mentions "Undo function within same turn"
+- How many undos? Unlimited?
+- Can undo after seeing result?
+- What about random events?
+
+Recommendation:
+- 1 undo per turn maximum
+- Can undo last action before confirming
+- Cannot undo after random event resolves
+- Cannot undo after opponent's counter-action
+
+
+MISSING #3: SAVE/LOAD FUNCTIONALITY
+------------------------------------------------------------------------
+Long game sessions - needs save system
+- Save plot progress
+- Save building state
+- Resume later
+
+
+MISSING #4: DIFFICULTY SETTINGS
+------------------------------------------------------------------------
+Not everyone wants Plot 10 challenge
+
+Recommendation:
+Difficulty Settings:
+- Casual: AI stays at Plot 1 difficulty forever
+- Normal: AI scales as designed
+- Hard: AI difficulty +1 plot ahead
+- Expert: AI starts with 50 coins per plot
+
+
+MISSING #5: TUTORIAL PROGRESSION
+------------------------------------------------------------------------
+Design doc mentions tutorial but not structure
+
+Recommendation:
+Tutorial Stages:
+1. Basic building (floors 1-3 only)
+2. Items and multipliers
+3. Action cards
+4. Patterns and combos
+5. Opponent space
+6. Full game with all mechanics
+
+
+MISSING #6: VISUAL ACCESSIBILITY OPTIONS
+------------------------------------------------------------------------
+Mentioned but not detailed
+
+Recommendation:
+Accessibility Options:
+- Colorblind modes (5 types)
+- Icon-only mode (no color coding)
+- Animation speed slider
+- High contrast mode
+- Text size options
+- Screen reader support for UI
+
+
+FINAL RECOMMENDATIONS SUMMARY
+================================================================================
+
+MUST FIX (Critical Logic Issues):
+1. ✓ Scale actions or hand size with draw rate
+2. ✓ Clarify room swap costs
+3. ✓ Define support column rules precisely
+4. ✓ Specify matching tenant trigger
+5. ✓ Clarify multiplier reset conditions
+6. ✓ CRITICAL: Define overlapping floor economics completely
+7. ✓ Clarify item limits for multi-space rooms
+8. ✓ Make Prestige Events per-player
+9. ✓ Cap Bank Stress per action
+10. ✓ Scale AI hand size with difficulty
+
+SHOULD FIX (Important Ambiguities):
+11. ✓ Clarify spreading effect mechanics
+12. ✓ Define pattern/combo stacking rules
+13. ✓ Detail synergy limit interactions
+14. ✓ Specify Market Crash timing
+15. ✓ Define building collapse check timing
+16. ✓ Clarify win condition requirements
+17. ✓ Define Claim Space duration
+18. ✓ Define Merge Floor scope
+19. ✓ Clarify "top floor" definition
+20. ✓ Consistent Bank Stress wording
+
+NICE TO HAVE (Balance & Enhancement):
+- Progressive floor cost scaling
+- Tenant Leader cooldown clarity
+- Prestige Event choice system
+- Plot-scaled item deck
+- Defensive action cards
+- Combo streak system
+- Rent order strategy cards
+- Plot transition carry-over
+
+MISSING SYSTEMS TO ADD:
+- Tie-breaker rules
+- Undo mechanic details
+- Save/load system
+- Difficulty settings
+- Tutorial progression
+- Full accessibility options
+
+
+CONCLUSION
+================================================================================
+
+The game design is solid and innovative, but has approximately 20 critical
+ambiguities that MUST be resolved before implementation. The core systems are
+well-thought-out, but the interactions between systems lack specificity.
+
+Priority: Focus on Issues #1, #6, #8, #9, and #16 - these have the largest
+impact on gameplay balance and player experience.
+
+The game has excellent potential but needs these clarifications to prevent
+exploits, ensure fair play, and create satisfying strategic depth.
+
+
+================================================================================
+                              END OF ANALYSIS
+================================================================================
+
+Version: 1.0
+Date: November 2025
+Analyst: Design Review Team
